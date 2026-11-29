@@ -199,8 +199,8 @@ cijb_bridge_routes <- cijb_routes[lengths(near) > 0, ]
            #route_miles = unname(unlist(lapply(cjib_results, function(x) x$distances[, 1]))) / 1.609344)
 
 #saving cjib_results for later use, saving as csv bc no geometry
-write_csv(cjib_results, here("Social_cost/mapping_data",
-                           "cjib_results.csv"))
+#write_csv(cjib_results, here("Social_cost/mapping_data",
+                          # "cjib_results.csv"))
 
 #read in cjib_results
 cjib_results <- read_csv(here("Social_cost/mapping_data",
