@@ -198,13 +198,13 @@ cijb_bridge_routes <- cijb_routes[lengths(near) > 0, ]
     #mutate(route_hours = unname(unlist(lapply(cjib_results, function(x) x$durations[, 1]))) / 60,
            #route_miles = unname(unlist(lapply(cjib_results, function(x) x$distances[, 1]))) / 1.609344)
 
-#saving cjib_results for later use, saving as geopackage to minimize data loss
-  #st_write(cjib_results, here("Social_cost/mapping_data",
-                           #"cjib_results.gpkg"))
+#saving cjib_results for later use, saving as csv bc no geometry
+write_csv(cjib_results, here("Social_cost/mapping_data",
+                           "cjib_results.csv"))
 
 #read in cjib_results
-cjib_results <- st_read(here("Social_cost/mapping_data",
-                             "cjib_results.gpkg"))
+cjib_results <- read_csv(here("Social_cost/mapping_data",
+                             "cjib_results.csv"))
 
 
 #run routes between centroids_j (Temecula) and dest_i (fallbrook)
