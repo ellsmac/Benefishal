@@ -15,36 +15,15 @@ library(osrm)
 library(crsuggest)
 
 #loading in shapefile data w/ 2020 population for study area blocks
-smr_blocks <- st_read(here("Social_cost/mapping_data", "smr_study_area_blocks.shp"))
-  #fixing column names
-  smr_blocks <- smr_blocks |>
-    rename(tract_id = tract_d,
-           blkgrp_id = blckgr_,
-           fallbrook = fallbrk,
-           temecula = temecul,
-           r_unincorp = r_nncrp,
-           sd_unincorp = sd_nncr) 
+smr_blocks <- st_read(here("Social_cost/mapping_data", "smr_study_area_blocks.gpkg"))
 
 #loading in pop_weighted centroids for block groups
 pop_centroids <- st_read(here("Social_cost/mapping_data",
-                              "block_group_population_weighted_centroids.shp"))
-  #fixing column names
-  pop_centroids <- pop_centroids |>
-    rename(tract_id = tract_d,
-           blkgrp_id = blckgr_,
-           total_pop = totl_pp)
+                              "blkgrp_pop_weight_centroids.gpkg"))
 
 #loading in geometric center points for all blocks in study area
 blk_centroids <- st_read(here("Social_cost/mapping_data",
-                              "block_centroids.shp"))
-  #fixing column names 
-  blk_centroids <- blk_centroids |>
-    rename(tract_id = tract_d,
-           blkgrp_id = blckgr_,
-           fallbrook = fallbrk,
-           temecula = temecul,
-           r_unincorp = r_nncrp,
-           sd_unincorp = sd_nncr) 
+                              "block_centroids.gpkg"))
 
 ###############
 #pop weighted centroids, Fallbrook (Zone i) & Temecula (Zone j)
