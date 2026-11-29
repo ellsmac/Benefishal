@@ -6,13 +6,16 @@ editor: visual
 theme: minty
 ---
 
-::: {.callout-important title = "To Do"} - verify which blocks are in/out
+::: {.callout-important title = "To Do"} 
+
 
 - add all possible origin points
 
 - update parameter mortality rates for county SD and Riv.... should they be the same?
 
-- Rewrite code to calculate relative risk ratio (RR delay time/RR regular time) :::
+- Rewrite code to calculate relative risk ratio (RR delay time/RR regular time)
+
+:::
 
 ## Load Packages
 
@@ -124,10 +127,10 @@ print(total_add_mort)
 
 ## Calculation: Final Cost
 
-VSL: \$12,594,964.20 (Source: <https://www.bls.gov/data/inflation_calculator.htm>, 7.4 mil in 2006 Dollars)
+VSL: \$14,200,000 (2025 USD) (Source: <https://www.transportation.gov/office-policy/transportation-policy/revised-departmental-guidance-on-valuation-of-a-statistical-life-in-economic-analysis>)
 
 ```{r}
-total_cost_mort <- total_add_mort*(1.68/365.25)*(12594964.20) 
+total_cost_mort <- total_add_mort*(1.68/365.25)*(14200000) 
 
 print(total_cost_mort)
 
