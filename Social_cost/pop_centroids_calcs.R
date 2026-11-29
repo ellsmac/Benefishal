@@ -58,9 +58,9 @@ smr_blocks <- smr_blocks |>
 #adding in better block group and tract id's
 smr_blocks <- smr_blocks |>
   mutate(tract_id = substr(geoid, 1, 11), #designating by tract
-         blockgroup_id = substr(geoid, 1, 12)) |> #designating by blockgroup
+         blkgrp_id = substr(geoid, 1, 12)) |> #designating by blockgroup
   relocate(tract_id, .after = geoid) |>
-  relocate(blockgroup_id, .after = tract_id)
+  relocate(blkgrp_id, .after = tract_id)
 
 smr_blocks <- smr_blocks |>
   select(-tract, -blck_gr)
@@ -78,7 +78,7 @@ sum(smr_blocks$popultn[smr_blocks$zone_j == 1])
 #saving smr_blocks as new nice dataframe
 
 st_write(smr_blocks, here("Social_cost/mapping_data",
-                                "smr_study_area_blocks.shp"))
+                                "smr_study_area_blocks.gpkg"))
 
 ########################
 #Population Weighted Centroids
@@ -100,14 +100,14 @@ blk_centroids_df <- smr_blocks |>     #turning block centroids into geom_points,
   st_as_sf(coords = c("x", "y"), crs = st_crs(smr_blocks), na.fail = FALSE)
 
 st_write(blk_centroids_df, here("Social_cost/mapping_data",
-                                "block_centroids.shp"))
+                                "block_centroids.gpkg"))
 
 #making population weighted centroids by block group
 pop_centroids <- smr_blocks |>
   st_drop_geometry() |>
   mutate(x = blk_centroids[, 1], #adding in blk centroid x values
          y = blk_centroids[, 2]) |> #adding in blk centorid y values
-  group_by(tract_id, blockgroup_id) |> #grouping by tract, then block group
+  group_by(tract_id, blkgrp_id) |> #grouping by tract, then block group
   summarise(total_pop = sum(popultn), #sum of block group pop for each tract
             x = weighted.mean(x, popultn), #taking weighted population mean for x coord
             y = weighted.mean(y, popultn), #taking weighted population mean for y coord
@@ -117,16 +117,16 @@ pop_centroids <- smr_blocks |>
 #adding zone designations to pop_centroids
 bg_zones <- smr_blocks |>
   st_drop_geometry() |>
-  group_by(blockgroup_id) |>
+  group_by(blkgrp_id) |>
   summarise(zone_i = max(zone_i),
             zone_j = max(zone_j))
 
 pop_centroids <- pop_centroids |>
-  left_join(bg_zones, by = "blockgroup_id")
+  left_join(bg_zones, by = "blkgrp_id")
 
 #saving pop_centroids
 st_write(pop_centroids, here("Social_cost/mapping_data",
-                                "block_group_population_weighted_centroids.shp"))
+                                "blkgrp_pop_weight_centroids.gpkg"))
 
 #mapping block group population weighted centroids
 centroids_map <- pop_centroids[!st_is_empty(pop_centroids), ] #removing the two zero pop block groups
