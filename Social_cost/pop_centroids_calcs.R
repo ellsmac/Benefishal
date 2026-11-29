@@ -75,6 +75,11 @@ sum(smr_blocks$popultn[smr_blocks$zone_i == 1])
 sum(smr_blocks$popultn[smr_blocks$zone_j == 1])
 #126761
 
+#saving smr_blocks as new nice dataframe
+
+st_write(smr_blocks, here("Social_cost/mapping_data",
+                                "smr_study_area_blocks.shp"))
+
 ########################
 #Population Weighted Centroids
 ########################
@@ -119,9 +124,9 @@ bg_zones <- smr_blocks |>
 pop_centroids <- pop_centroids |>
   left_join(bg_zones, by = "blockgroup_id")
 
-
-
-
+#saving pop_centroids
+st_write(pop_centroids, here("Social_cost/mapping_data",
+                                "block_group_population_weighted_centroids.shp"))
 
 #mapping block group population weighted centroids
 centroids_map <- pop_centroids[!st_is_empty(pop_centroids), ] #removing the two zero pop block groups
@@ -140,9 +145,87 @@ mapview(smr_blocks, alpha.regions = 0.1, color = "grey40",
   mapview(bg_polys, alpha.regions = 0, color = "blue", lwd = 1.5,       #mapping blk grps
           layer.name = "Block groups", legend = FALSE) #+
   #mapview(pw_centroids, zcol = "pop", layer.name = "Rachel Centroids",   #mapping Rachel's centroids, see mismatch
-          #cex = 7,                                                       #have to run rachel's script to get this, not loaded into this script
+          #cex = 7,                                                       #have to run rachel's script "pop_weighted_cent" to get this, not loaded into this script
           #col.regions = viridisLite::viridis(100, option = "mako",
                                             # direction = -1))
+#####################
+#Pop Weighted Centroids for Fallbrook & Temecula
+#####################
+#calculate population weighted centroids for Fallbrook (Zone i) and Temecula (Zone j)
+#need these to use as our averaged estimated routing to points
+#could probably find an estimated area of employment w/ OnTheMap interface, but too time consuming for now
+
+#making temecula_centroid
+zone_j <- smr_blocks |> #cutting down to just Zone J (Temecula + unincorp Riverside county blocks)
+  filter(zone_j == 1)
+
+zone_j_xy <- st_coordinates(st_centroid(st_geometry(zone_j)))
+
+zone_j_centroid <- st_as_sf(
+  data.frame(x = weighted.mean(zone_j_xy[, 1], zone_j$popultn),
+             y = weighted.mean(zone_j_xy[, 2], zone_j$popultn),
+             total_pop = sum(zone_j$popultn)),
+  coords = c("x", "y"),
+  crs = st_crs(smr_blocks))
+
+#mapping it to visually inspect location
+mapview(smr_blocks, alpha.regions = 0.1, color = "grey40",
+        layer.name = "Blocks", legend = FALSE) +                        #mapping our blocks
+  mapview(centroids_map, zcol = "total_pop", layer.name = "Population Total",
+          cex = 5,                                                      #mapping our blk group pop weighted centroids
+          col.regions = viridisLite::viridis(100, option = "plasma", 
+                                             direction = -1)) + 
+  mapview(bg_polys, alpha.regions = 0, color = "blue", lwd = 1.5,       #mapping blk grps
+          layer.name = "Block groups", legend = FALSE) +
+  mapview(zone_j_centroid, color = "red",
+          cex = 8, layer.name = "Temecula center")                      #temecula point
+#looks good enough as a central point
+
+#making Fallbrook centroid
+zone_i <- smr_blocks |> #cutting down to just Zone i (Fallbrook + unincorp SD county blocks)
+  filter(zone_i == 1)
+
+zone_i_xy <- st_coordinates(st_centroid(st_geometry(zone_i))) #centroids for zone i blocks
+
+zone_i_centroid <- st_as_sf(
+  data.frame(x = weighted.mean(zone_i_xy[, 1], zone_i$popultn),
+             y = weighted.mean(zone_i_xy[, 2], zone_i$popultn),
+             total_pop = sum(zone_i$popultn)),
+  coords = c("x", "y"),
+  crs = st_crs(smr_blocks))
+
+#mapping it to visually inspect
+mapview(smr_blocks, alpha.regions = 0.1, color = "grey40",
+        layer.name = "Blocks", legend = FALSE) +                        #mapping our blocks
+  mapview(centroids_map, zcol = "total_pop", layer.name = "Population Total",
+          cex = 5,                                                      #mapping our blk group pop weighted centroids
+          col.regions = viridisLite::viridis(100, option = "plasma", 
+                                             direction = -1)) + 
+  mapview(bg_polys, alpha.regions = 0, color = "blue", lwd = 1.5,       #mapping blk grps
+          layer.name = "Block groups", legend = FALSE) +
+  mapview(zone_j_centroid, color = "red", col.regions = "red",
+          cex = 8, layer.name = "Temecula center", legend = FALSE) +    #temecula point
+  mapview(zone_i_centroid, color = "red", col.regions = "red",
+          cex = 8, layer.name = "Fallbrook center", legend = FALSE)     #fallbrook point
+#looks good enough!
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
