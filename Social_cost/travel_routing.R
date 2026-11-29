@@ -143,8 +143,122 @@ mapview::mapview(cjib_routes)
 #####################################################
 #pop centroids pull few bridge users. what if we routed by block centroid to dest_i & dest_j?
 
+#making new origin points from block centroids
+centroids_i <- blk_centroids |>
+  filter(zone_i == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone i
+  st_transform(4326) #gotta switch to coordinates that osrm uses
+
+centroids_j <- blk_centroids |>
+  filter(zone_j == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone j
+  st_transform(4326) #gotta switch to coordinates that osrm uses
+
+######
+#routing cijb, w/ block centers as origins
+##########
+#cijb, routing from all Zone i blocks (fallbrook) to dest_j (Temecula center), bridge open
+  #this is named same thing as above, running code will replace previous cijb results
+cijb <- osrmTable(src = centroids_i, 
+                  dst = dest_j,
+                  measure = c("duration", "distance"))
+
+#making a dataframe of results
+cijb_results <- centroids_i |>
+  st_drop_geometry() |>
+  mutate(route_hours = cijb$durations[, 1] / 60,
+         route_miles   = cijb$distances[, 1] / 1.609344)  #have to adjust to miles from km
+
+#saving cijb_results for later use, saving as geopackage to minimize data loss
+st_write(cijb_results, here("Social_cost/mapping_data",
+                             "cijb_results.gpkg"))
+
+#viewing routes used in cijb
+cijb_routes <- lapply(seq_len(nrow(centroids_i)), function(i) {
+  r <- osrmRoute(src = centroids_i[i, ], dst = dest_j)
+  r$geoid <- centroids_i$geoid[i]
+  r
+})
+
+cijb_routes <- do.call(rbind, cijb_routes)
+
+mapview(cijb_routes) +
+  mapview(smr_blocks, alpha.regions = 0.1, color = "darkolivegreen",
+          layer.name = "Blocks", legend = FALSE) + 
+  mapview(centroids_i, cex = 5, color = "blue", 
+          col.regions = "blue") +
+  mapview(bridge, color = "tomato", col.regions = "tomato")
+  #none use smr bridge?
+
+#how many & which ones of these routes use smr bridge?
+  #33.41413, -117.24108 is bridge lat long in decimal degrees from Google Earth
+bridge <- st_sfc(st_point(c(-117.24108, 33.41413)), crs = 4326)
+
+#routes within 5 meters of bridge point
+near <- st_is_within_distance(cijb_routes, bridge, dist = 5)
+
+cijb_bridge_routes <- cijb_routes[lengths(near) > 0, ]
+  #0 routes go through bridge!
+
+##########
+#routing cjib (riverside blocks to fallbrook) w/ block centers as origins
+##########
+#cjib, fastest routes from all Zone j blocks (temecula) to dest_i (fallbrook center), bridge open
+  #this is named same thing as above, running code will replace previous cjib results
+
+#have to split into batches, too many origins for osrm to handle easily
+  #batches <- split(seq_len(nrow(centroids_j)),
+                   #ceiling(seq_len(nrow(centroids_j)) / 200))
+
+#run in batches through osrm
+  #cjib_results <- lapply(batches, function(idx)
+    #osrmTable(src = centroids_j[idx, ], dst = dest_i,
+              #measure = c("duration", "distance")))     #took approx 1 minute
+
+#turn results into a data frame!
+  #cjib_results <- centroids_j |>
+    #st_drop_geometry() |>
+    #mutate(route_hours = unname(unlist(lapply(cjib_results, function(x) x$durations[, 1]))) / 60,
+           #route_miles = unname(unlist(lapply(cjib_results, function(x) x$distances[, 1]))) / 1.609344)
+
+#saving cjib_results for later use, saving as geopackage to minimize data loss
+  #st_write(cjib_results, here("Social_cost/mapping_data",
+                           #"cjib_results.gpkg"))
+
+#read in cjib_results
+cjib_results <- st_read(here("Social_cost/mapping_data",
+                             "cjib_results.gpkg"))
 
 
+#run routes between centroids_j (Temecula) and dest_i (fallbrook)
+  #cjib_routes <- lapply(seq_len(nrow(centroids_j)), function(i) {
+   # r <- osrmRoute(src = centroids_j[i, ], dst = dest_i)
+   # r$geoid <- centroids_j$geoid[i]
+   # r
+  #})
+  
+  #cjib_routes <- do.call(rbind, cjib_routes) #took aprox 22 minutes to run!
+
+#saving cjib_routes for later use, saving as geopackage to minimize data loss
+  #st_write(cjib_routes, here("Social_cost/mapping_data",
+                            # "cjib_routes.gpkg"))
+
+#reading in cjib_routes
+cjib_routes <- st_read(here("Social_cost/mapping_data",
+                            "cjib_routes.gpkg"))
+
+#any over bridge?
+near <- st_is_within_distance(cjib_routes, bridge, dist = 5)
+
+cjib_bridge_routes <- cjib_routes[lengths(near) > 0, ]
+  #16 go over bridge?!
+
+#mapping routes w/ bridge point & centroid_j's
+mapview(cjib_routes) +
+  mapview(smr_blocks, alpha.regions = 0.1, color = "darkolivegreen",
+          layer.name = "Blocks", legend = FALSE) + 
+  mapview(centroids_j, cex = 5, color = "blue", 
+          col.regions = "blue") +
+  mapview(bridge, color = "tomato", col.regions = "tomato")
+  #yep, they go through bridge point!
 
 
 
