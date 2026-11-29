@@ -14,117 +14,45 @@ library(mapview)
 library(osrm)
 library(crsuggest)
 
-#loading in shapefile data w/ 2020 population for those blocks
-f_blocks_geom <- st_read(here("Census_data/Fallbrook_2020_Census_Blocks_Geom", 
-                              "fallbrook_blocks_geom.shp"))
-t_blocks_geom <- st_read(here("Census_data/Temecula_2020_Census_Blocks_Geom", 
-                              "temecula_blocks_geom.shp"))
-sd_blocks_geom <- st_read(here("Census_data/Unincorporated_Riverside_SD_2020_Census_Blocks", 
-                               "sd_blocks.shp"))
-r_blocks_geom <- st_read(here("Census_data/Unincorporated_Riverside_SD_2020_Census_Blocks", 
-                              "riverside_blocks.shp"))
+#loading in shapefile data w/ 2020 population for study area blocks
+smr_blocks <- st_read(here("Social_cost/mapping_data", "smr_study_area_blocks.shp"))
+  #fixing column names
+  smr_blocks <- smr_blocks |>
+    rename(tract_id = tract_d,
+           blkgrp_id = blckgr_,
+           fallbrook = fallbrk,
+           temecula = temecul,
+           r_unincorp = r_nncrp,
+           sd_unincorp = sd_nncr) 
 
-#adding original grouping in as variable
-f_blocks_geom <- f_blocks_geom |>
-  mutate(fallbrook = as.integer(1)) |> #adding a fallbrook designation
-  mutate(zone_i = as.integer(1))  #adding zone designation for social cost calcs, zone_i = fallbrook + unincorp sd county
+#loading in pop_weighted centroids for block groups
+pop_centroids <- st_read(here("Social_cost/mapping_data",
+                              "block_group_population_weighted_centroids.shp"))
+  #fixing column names
+  pop_centroids <- pop_centroids |>
+    rename(tract_id = tract_d,
+           blkgrp_id = blckgr_,
+           total_pop = totl_pp)
 
-t_blocks_geom <- t_blocks_geom |>
-  mutate(temecula = as.integer(1)) |> #adding temecula designation
-  mutate(zone_j = as.integer(1))    #adding zone designation for social cost calcs, zone_j = temecula + unincorp riverside county
+#loading in geometric center points for all blocks in study area
+blk_centroids <- st_read(here("Social_cost/mapping_data",
+                              "block_centroids.shp"))
+  #fixing column names 
+  blk_centroids <- blk_centroids |>
+    rename(tract_id = tract_d,
+           blkgrp_id = blckgr_,
+           fallbrook = fallbrk,
+           temecula = temecul,
+           r_unincorp = r_nncrp,
+           sd_unincorp = sd_nncr) 
 
-sd_blocks_geom <- sd_blocks_geom |>
-  mutate(sd_unincorp = as.integer(1)) |> #adding sd_unincorp designation
-  mutate(zone_i = as.integer(1))      
-
-r_blocks_geom <- r_blocks_geom |>
-  mutate(r_unincorp = as.integer(1)) |> #adding riverside unincorp designation
-  mutate(zone_j = as.integer(1))      
-  
-#joining everything together
-smr_blocks <- bind_rows(f_blocks_geom, t_blocks_geom, r_blocks_geom, sd_blocks_geom)
-
-smr_blocks <- smr_blocks |>
-  select(-shp_Lng, -shp_lng, -shap_Ar, -shape_r) #removing unnecessary variables
-
-#filling na's w/ zeros for location designations
-smr_blocks <- smr_blocks |>
-  mutate(zone_i = replace_na(zone_i, 0)) |>
-  mutate(zone_j = replace_na(zone_j, 0)) |>
-  mutate(sd_unincorp = replace_na(sd_unincorp, 0)) |>
-  mutate(fallbrook = replace_na(fallbrook, 0)) |>
-  mutate(temecula = replace_na(temecula, 0)) |>
-  mutate(r_unincorp = replace_na(r_unincorp, 0))
-
-#adding in better block group and tract id's
-smr_blocks <- smr_blocks |>
-  mutate(tract_id = substr(geoid, 1, 11), #designating by tract
-         blockgroup_id = substr(geoid, 1, 12)) |> #designating by blockgroup
-  relocate(tract_id, .after = geoid) |>
-  relocate(blockgroup_id, .after = tract_id)
-
-smr_blocks <- smr_blocks |>
-  select(-tract, -blck_gr)
-
-#checking pop totals
-sum(smr_blocks$popultn[smr_blocks$fallbrook == 1])
-  #32267
-sum(smr_blocks$popultn[smr_blocks$temecula == 1])
-  #110003
-sum(smr_blocks$popultn[smr_blocks$zone_i == 1])
-  #35322
-sum(smr_blocks$popultn[smr_blocks$zone_j == 1])
-  #126761
-
-#Population Weighted Centroids
-  #want centroids at the block group level, using block pop & geometry
-
-#first determine if everything's in a projection for mapping
-st_crs(smr_blocks)
-  #data is in crs = 2230, so will use this going forward
-
-#getting block centroids (geometric, but that's okay, our smallest geometry) as x/y
-blk_centroids <- st_coordinates(st_centroid(st_geometry(smr_blocks)))
-
-#making pop weighted block group centroids
-bg_pop_centroids <- smr_blocks |>
-  st_drop_geometry() |>
-  mutate(x = blk_centroids[, 1], #adding in blk centroid x values
-         y = blk_centroids[, 2]) |> #adding in blk centorid y values
-  group_by(tract_id, blockgroup_id) |> #grouping by tract, then block group
-  summarise(total_pop = sum(popultn), #sum of block group pop for each tract
-            x = weighted.mean(x, popultn), #taking weighted population mean for x coord
-            y = weighted.mean(y, popultn), #taking weighted population mean for y coord
-            .groups = "drop") |>
-  st_as_sf(coords = c("x", "y"), crs = st_crs(smr_blocks), na.fail = FALSE) #adding geometry back in
-
-#mapping results...
-centroids_map <- bg_pop_centroids[!st_is_empty(bg_pop_centroids), ] #removing the two zero pop block groups
-
-bg_polys <- smr_blocks |> #making outlines for each block group
-  mutate(blockgroup_id = substr(geoid, 1, 12)) |>
-  group_by(blockgroup_id) |>
-  summarise(total_pop = sum(popultn)) 
-
-mapview(smr_blocks, alpha.regions = 0.1, color = "grey40",
-        layer.name = "Blocks", legend = FALSE) +                        #mapping our blocks
-  mapview(centroids_map, zcol = "total_pop", layer.name = "Population Total",
-          cex = 5,                                                      #mapping our blk group pop weighted centroids
-          col.regions = viridisLite::viridis(100, option = "plasma", 
-                                             direction = -1)) + 
-  mapview(bg_polys, alpha.regions = 0, color = "blue", lwd = 1.5,       #mapping blk grps
-          layer.name = "Block groups", legend = FALSE) +
-  mapview(pw_centroids, zcol = "pop", layer.name = "Rachel Centroids",   #mapping Rachel's centroids, see mismatch
-          cex = 7,                                                       #have to run rachel's script to get this, not loaded into this script
-          col.regions = viridisLite::viridis(100, option = "mako",
-                                             direction = -1))
-
-#calculate population weighted centroids for Fallbrook (Zone i) and Temecula (Zone j)
-  #need these to use as our averaged estimated routing to points
+###############
+#pop weighted centroids, Fallbrook (Zone i) & Temecula (Zone j)
+##############
+  #need these to use as our destinations for OSRM
   #could probably find an estimated area of employment w/ OnTheMap interface, but too time consuming for now
 
 #making temecula_centroid
-
 zone_j <- smr_blocks |> #cutting down to just Zone J (Temecula + unincorp Riverside county blocks)
   filter(zone_j == 1)
 
@@ -136,20 +64,6 @@ zone_j_centroid <- st_as_sf(
              total_pop = sum(zone_j$popultn)),
   coords = c("x", "y"),
   crs = st_crs(smr_blocks))
-
-#add to map
-mapview(smr_blocks, alpha.regions = 0.1, color = "grey40",
-        layer.name = "Blocks", legend = FALSE) +                        #mapping our blocks
-  mapview(centroids_map, zcol = "total_pop", layer.name = "Population Total",
-          cex = 5,                                                      #mapping our blk group pop weighted centroids
-          col.regions = viridisLite::viridis(100, option = "plasma", 
-                                             direction = -1)) + 
-  mapview(bg_polys, alpha.regions = 0, color = "blue", lwd = 1.5,       #mapping blk grps
-          layer.name = "Block groups", legend = FALSE) +
-  mapview(zone_j_centroid, color = "red",
-        cex = 8, layer.name = "Temecula center")
-  #looks good enough as a central point
-
 
 #making Fallbrook centroid
 zone_i <- smr_blocks |> #cutting down to just Zone i (Fallbrook + unincorp SD county blocks)
@@ -164,38 +78,70 @@ zone_i_centroid <- st_as_sf(
   coords = c("x", "y"),
   crs = st_crs(smr_blocks))
 
-#mapping fallbrook centroid
-mapview(smr_blocks, alpha.regions = 0.1, color = "grey40",
-        layer.name = "Blocks", legend = FALSE) +                        #mapping our blocks
-  mapview(centroids_map, zcol = "total_pop", layer.name = "Population Total",
-          cex = 5,                                                      #mapping our blk group pop weighted centroids
-          col.regions = viridisLite::viridis(100, option = "plasma", 
-                                             direction = -1)) + 
-  mapview(bg_polys, alpha.regions = 0, color = "blue", lwd = 1.5,       #mapping blk grps
-          layer.name = "Block groups", legend = FALSE) +
-  mapview(zone_j_centroid, color = "red", col.regions = "red",
-          cex = 8, layer.name = "Temecula center", legend = FALSE) +
-  mapview(zone_i_centroid, color = "red", col.regions = "red",
-          cex = 8, layer.name = "Fallbrook center", legend = FALSE)
-  #looks good enough of a central spot
+#########################################
+#Routing w/ OSRM
+#########################################
+
+#creating zoned centroid inputs for use in osrm
+pop_centroids_i <- pop_centroids |>
+  filter(zone_i == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone i
+  st_transform(4326) #gotta switch to coordinates that osrm uses
+
+pop_centroids_j <- pop_centroids |>
+  filter(zone_j == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone j
+  st_transform(4326) #gotta switch to coordinates that osrm uses
+
+#creating destination points, dest_i = fallbrook center, dest_j = temecula center
+dest_i <- st_transform(zone_i_centroid, 4326)
+dest_j <- st_transform(zone_j_centroid, 4326)
+
+#############
+#routing from Fallbrook centroids to Temecula center, bridge open (cijb)
+cijb <- osrmTable(src = pop_centroids_i, 
+                          dst = dest_j,
+                          measure = c("duration", "distance"))
+
+#making a dataframe of results
+cijb_results <- pop_centroids_i |>
+  st_drop_geometry() |>
+  mutate(route_hours = cijb$durations[, 1] / 60,
+         route_miles   = cijb$distances[, 1] / 1.609344) #have to adjust to miles from km
+
+#viewing routes used in cijb
+cijb_routes <- lapply(seq_len(nrow(pop_centroids_i)),
+                 function(i) osrmRoute(src = pop_centroids_i[i, ], dst = dest_j))
+
+cijb_routes <- do.call(rbind, cijb_routes)
+
+cijb_routes$blockgroup_id <- pop_centroids_i$blockgroup_id
+
+mapview::mapview(cijb_routes)
+  #indicates that no pop_centroids_i in fallbrook would use SMR bridge to get to Temec...
 
 
+#routing cjib, or from Temecula zone to fallbrook center w/ bridge open
+cjib <- osrmTable(src = pop_centroids_j, 
+                  dst = dest_i,
+                  measure = c("duration", "distance"))
+#making a dataframe of results
+cjib_results <- pop_centroids_j |>
+  st_drop_geometry() |>
+  mutate(route_hours = cjib$durations[, 1] / 60,
+         route_miles   = cjib$distances[, 1] / 1.609344) #have to adjust to miles from km
 
+#viewing routes used in cjib
+cjib_routes <- lapply(seq_len(nrow(pop_centroids_j)),
+                      function(i) osrmRoute(src = pop_centroids_j[i, ], dst = dest_i))
 
+cjib_routes <- do.call(rbind, cjib_routes)
 
+cjib_routes$blockgroup_id <- pop_centroids_j$blockgroup_id
 
+mapview::mapview(cjib_routes)
+  #ahahahaha ONE centroid uses SMR bridge to get to Fallbrook
 
-
-
-
-
-
-
-
-
-
-
-
+#####################################################
+#pop centroids pull few bridge users. what if we routed by block centroid to dest_i & dest_j?
 
 
 
