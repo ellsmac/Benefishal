@@ -94,7 +94,77 @@ sd23_employment
   #1,516,991 people employed in sd county in 2023
   
 ############
-  
+#Getting population estimates for 2023, using ACS data
+
+vars<- load_variables(2023, "acs1", cache = TRUE)
+view(vars)
+  #want to use B01003_001, total population estimate
+
+#population estimate for Riverside County, 2023
+pop_r23 <- get_acs(
+  geography = "county",
+  variables = "B01003_001",
+  state = "CA",
+  county = "Riverside",
+  year = 2023,
+  survey = "acs1",
+  geometry = FALSE)
+
+sum(pop_r23$estimate)
+  #2,492,442 people in riverside county in 2023
+
+#population estimate for San Diego County, 2023
+pop_sd23 <- get_acs(
+  geography = "county",
+  variables = "B01003_001",
+  state = "CA",
+  county = "San Diego",
+  survey = "acs1",
+  year = 2023,
+  geometry = FALSE)
+
+sum(pop_sd23$estimate)
+  #3,269,973 people in san diego county in 2023
+
+#trying for block group level data
+pop_sd_unincorp <- get_acs(
+  geography = "block group",
+  variables = "B01003_001",
+  state = "CA",
+  county = "San Diego",
+  survey = "acs5",
+  year = 2024,            #this is technically an average estimate from 2020-2024...
+  geometry = FALSE)
+
+pop_r_unincorp <- get_acs(
+  geography = "block group",
+  variables = "B01003_001",
+  state = "CA",
+  county = "Riverside",
+  survey = "acs5",
+  year = 2024,          #technically an average estimate from 2020-2024...
+  geometry = FALSE)
+
+#cutting down to blocks relevant to us!
+pop_sd_unincorp <- pop_sd_unincorp |>
+  filter(GEOID %in% smr_blocks$blkgrp_id)
+
+pop_r_unincorp <- pop_r_unincorp |>
+  filter(GEOID %in% smr_blocks$blkgrp_id)
+
+sum(pop_sd_unincorp$estimate)
+  #41110 people living in zone i
+
+sum(pop_r_unincorp$estimate)
+  #147977 people living in zone j
+
+
+
+
+
+
+
+
   
   
 
