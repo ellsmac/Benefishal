@@ -74,6 +74,17 @@ zj_wac <- smr_wac |>
 sum(zj_wac$C000)  
   #62774 jobs in zone j in 2023
 
+#cleaning data for saving
+smr_wac <- smr_wac |>
+  rename(total_employment = C000)
+
+smr_wac <- smr_wac |>
+  rename(geoid = w_geocode)
+
+#saving block level employment data for study area
+write_csv(smr_wac, here("Social_cost/socioecon_data",
+                        "smr_block_employment.csv"))
+
 ########
 #recalcing county level employment using lodes wac data
 ca_county_wac <- grab_lodes(
@@ -92,6 +103,12 @@ r23_employment
 sd23_employment <- ca_county_wac$C000[ca_county_wac$w_county == "06073"]
 sd23_employment
   #1,516,991 people employed in sd county in 2023
+
+#cleaning data for saving
+county_wac <- ca_county_wac |>
+  filter(w_county %in% c("06065", "06073")) |>
+  select(year:C000) |>
+  rename(total_employment = C000)
   
 ############
 #Getting population estimates for 2023, using ACS data
