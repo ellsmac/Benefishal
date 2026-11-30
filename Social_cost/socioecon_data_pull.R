@@ -188,9 +188,9 @@ sum(pop_r_unincorp$estimate)
 
 #saving this data
   write_csv(pop_r_unincorp, here("Social_cost/socioecon_data",
-                                 "riverside_unincorp_pop_est.csv"))
+                                 "zone_j_pop_est.csv"))
   write_csv(pop_sd_unincorp, here("Social_cost/socioecon_data",
-                                  "sd_unincorp_pop_est.csv"))
+                                  "zone_i_pop_est.csv"))
 
 #######################
 #getting county gdp estimates
