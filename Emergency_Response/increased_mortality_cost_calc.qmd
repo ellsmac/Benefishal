@@ -26,6 +26,7 @@ library(tidyverse)
 library(here)
 library(janitor)
 library(patchwork)
+library(FinancialMath)
 ```
 
 ## Load Data
@@ -183,10 +184,33 @@ total_cost_mort <- total_add_mort*(1.68/365.25)*(14200000)
 
 print(total_cost_mort)
 
+```
+
+## Net Present Benefit
+```{r}
+# Estimated useful life of Bridge = 75 years
+total_cost_mort_vector <- rep(total_cost_mort, 75)
+high_discount <- 0.07
+low_discount <- 0.04
+
+period <- 0:(length(total_cost_mort_vector) - 1)
+
+# Calculate higher NPV
+npv_value_l <- sum(total_cost_mort_vector / (1 + low_discount)^period)
+npv_value_l
+
+# Calculate lower NPV
+npv_value_h <- sum(total_cost_mort_vector / (1 + high_discount)^period)
+npv_value_h
+
+```
 
 
 
-#Sensitivity Analysis
+
+## Sensitivity Analysis
+
+``` {r}
 survial_to_er <- 0.253
 survival_to_discharge <- 0.105
 
@@ -226,5 +250,4 @@ for (s_factor_preadmit in seq(from = 0.8, to = 1.2, by = 0.05)){
 sensitivity_results_df <- sensitivity_results_df %>% 
   filter(s_factor_postadmit==1)
   
-
 ```
