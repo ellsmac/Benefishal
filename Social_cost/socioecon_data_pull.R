@@ -74,6 +74,17 @@ zj_wac <- smr_wac |>
 sum(zj_wac$C000)  
   #62774 jobs in zone j in 2023
 
+#cleaning data for saving
+smr_wac <- smr_wac |>
+  rename(total_employment = C000)
+
+smr_wac <- smr_wac |>
+  rename(geoid = w_geocode)
+
+#saving block level employment data for study area
+write_csv(smr_wac, here("Social_cost/socioecon_data",
+                        "smr_block_employment.csv"))
+
 ########
 #recalcing county level employment using lodes wac data
 ca_county_wac <- grab_lodes(
@@ -92,6 +103,15 @@ r23_employment
 sd23_employment <- ca_county_wac$C000[ca_county_wac$w_county == "06073"]
 sd23_employment
   #1,516,991 people employed in sd county in 2023
+
+#cleaning data for saving
+county_wac <- ca_county_wac |>
+  filter(w_county %in% c("06065", "06073")) |>
+  select(year:C000) |>
+  rename(total_employment = C000)
+
+write_csv(county_wac, here("Social_cost/socioecon_data",
+                           "county_employment.csv"))
   
 ############
 #Getting population estimates for 2023, using ACS data
@@ -113,6 +133,10 @@ pop_r23 <- get_acs(
 sum(pop_r23$estimate)
   #2,492,442 people in riverside county in 2023
 
+#saving this data
+  write_csv(pop_r23, here("Social_cost/socioecon_data",
+                          "riverside_pop_2023.csv"))
+
 #population estimate for San Diego County, 2023
 pop_sd23 <- get_acs(
   geography = "county",
@@ -125,6 +149,10 @@ pop_sd23 <- get_acs(
 
 sum(pop_sd23$estimate)
   #3,269,973 people in san diego county in 2023
+
+#saving this data
+  write_csv(pop_sd23, here("Social_cost/socioecon_data",
+                           "sd_pop_2023.csv"))
 
 #trying for block group level data
 pop_sd_unincorp <- get_acs(
@@ -158,6 +186,12 @@ sum(pop_sd_unincorp$estimate)
 sum(pop_r_unincorp$estimate)
   #147977 people living in zone j
 
+#saving this data
+  write_csv(pop_r_unincorp, here("Social_cost/socioecon_data",
+                                 "zone_j_pop_est.csv"))
+  write_csv(pop_sd_unincorp, here("Social_cost/socioecon_data",
+                                  "zone_i_pop_est.csv"))
+
 #######################
 #getting county gdp estimates
 ######################
@@ -180,10 +214,20 @@ gdp_data <- list(
   "Year" = "2023")
 
 county_gdps <- beaGet(gdp_data, asWide = FALSE)
-  #fighting with this API >:( a problem for tomorrow i think...
+  #unit is thousands of dollars, adjust
 
-  
-  
+county_gdps <- county_gdps |>
+  mutate(gdp_dollars = DataValue * 1000)
 
+rside_gdp <- county_gdps$gdp_dollars[county_gdps$GeoName == "Riverside"]
+print(rside_gdp)
+  #126,999,283,000 gdp of riverside county in 2023...
 
+sd_gdp <- county_gdps$gdp_dollars[county_gdps$GeoName == "San Diego"]
+print(sd_gdp)
+  #315,273,188,000 gdp of san diego county in 2023
+
+#saving this data
+  write_csv(county_gdps, here("Social_cost/socioecon_data",
+                              "county_gdps_2023.csv"))
 
