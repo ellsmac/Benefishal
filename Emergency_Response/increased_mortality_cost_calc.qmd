@@ -6,8 +6,7 @@ editor: visual
 theme: minty
 ---
 
-::: {.callout-important title = "To Do"} 
-
+\::: {.callout-important title = "To Do"}
 
 - add all possible origin points
 
@@ -15,7 +14,7 @@ theme: minty
 
 - Rewrite code to calculate relative risk ratio (RR delay time/RR regular time)
 
-:::
+\:::
 
 ## Load Packages
 
@@ -26,6 +25,7 @@ library(tidyverse)
 library(here)
 library(janitor)
 library(patchwork)
+library(FinancialMath)
 ```
 
 ## Load Data
@@ -64,6 +64,7 @@ unique(min_comp$delta_round, na.rm = T)
 ```
 
 Bridge-Open Times Plot
+
 ```{r}
 base_time_plot <- ggplot(data = min_comp, aes(x = baseline_value)) +
   geom_histogram(binwidth = 1, color = "gray", fill="darkgray") +
@@ -82,7 +83,8 @@ base_time_plot
 ```
 
 Bridge-Closed Times Plot
-``` {r}
+
+```{r}
 alt_time_plot <- ggplot(data = min_comp, aes(x = alternative_value)) +
   geom_histogram(binwidth = 1, color = "gray", fill="darkgray") +
   geom_vline(xintercept = mean(min_comp$alternative_value), color = "blue", linewidth = 0.8) +
@@ -100,14 +102,15 @@ alt_time_plot
 ```
 
 All Times Comparison
+
 ```{r}
 final_time_plot <- (base_time_plot / alt_time_plot)
 final_time_plot
 ```
+
 ```{r}
 ggsave(here("Emergency_Response", "times_comp.png"), final_time_plot, width = 5, height = 4, units = "in", dpi = 300)
 ```
-
 
 ## Parameter: Relative Risk Values
 
@@ -183,10 +186,25 @@ total_cost_mort <- total_add_mort*(1.68/365.25)*(14200000)
 
 print(total_cost_mort)
 
+```
 
+## Net Present Benefit
 
+```{r}
+# Estimated useful life of Bridge = 75 years
 
-#Sensitivity Analysis
+#low discount
+benefits <- rep(total_cost_mort, 75)
+NPV(cf0 = 0, cf = benefits, times = 1:75, i = 0.03)
+
+#high discount
+benefits <- rep(total_cost_mort, 75)
+NPV(cf0 = 0, cf = benefits, times = 1:75, i = 0.07)
+```
+
+## Sensitivity Analysis
+
+```{r}
 survial_to_er <- 0.253
 survival_to_discharge <- 0.105
 
@@ -212,7 +230,7 @@ for (s_factor_preadmit in seq(from = 0.8, to = 1.2, by = 0.05)){
   
   total_add_mort <- sum(mort_calc$add_mort)
   
-  total_cost_mort <- total_add_mort*(1.68/365.25)*(12594964.20) 
+  total_cost_mort <- total_add_mort*(1.68/365.25)*(14200000) 
   
   sensitivity_results_df <- rbind(sensitivity_results_df, data.frame(
     s_factor_preadmit = s_factor_preadmit,
@@ -226,5 +244,4 @@ for (s_factor_preadmit in seq(from = 0.8, to = 1.2, by = 0.05)){
 sensitivity_results_df <- sensitivity_results_df %>% 
   filter(s_factor_postadmit==1)
   
-
 ```
