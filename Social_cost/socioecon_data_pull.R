@@ -158,12 +158,29 @@ sum(pop_sd_unincorp$estimate)
 sum(pop_r_unincorp$estimate)
   #147977 people living in zone j
 
+#######################
+#getting county gdp estimates
+######################
+#Bureau of Economic Analysis publishes these numbers
+#can get from them using the following package
 
+#install.packages("bea.R")
 
+library(bea.R)
 
+beaKey <- "5B72892A-3E9A-42A3-809B-44D46B52A8DA"
 
+gdp_data <- list(
+  "UserID" = beaKey,
+  "Method" = "GetData",
+  "Datasetname" = "Regional",  #this is the gdp data category
+  "TableName" = "CAGDP2",      #telling it we want county level gdp data for all sectors
+  "LineCode" = "1",            #telling it we just want sector totals
+  "GeoFips" = "06065,06073",   #relevant counties, riverside and sd
+  "Year" = "2023")
 
-
+county_gdps <- beaGet(gdp_data, asWide = FALSE)
+  #fighting with this API >:( a problem for tomorrow i think...
 
   
   
