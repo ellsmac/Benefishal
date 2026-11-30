@@ -180,10 +180,18 @@ gdp_data <- list(
   "Year" = "2023")
 
 county_gdps <- beaGet(gdp_data, asWide = FALSE)
-  #fighting with this API >:( a problem for tomorrow i think...
+  #unit is thousands of dollars, adjust
 
-  
-  
+county_gdps <- county_gdps |>
+  mutate(gdp_dollars = DataValue * 1000)
+
+rside_gdp <- county_gdps$gdp_dollars[county_gdps$GeoName == "Riverside"]
+print(rside_gdp)
+  #126,999,283,000 gdp of riverside county in 2023...
+
+sd_gdp <- county_gdps$gdp_dollars[county_gdps$GeoName == "San Diego"]
+print(sd_gdp)
+  #315,273,188,000 gdp of san diego county in 2023
 
 
 
