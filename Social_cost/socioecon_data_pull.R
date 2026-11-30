@@ -109,6 +109,9 @@ county_wac <- ca_county_wac |>
   filter(w_county %in% c("06065", "06073")) |>
   select(year:C000) |>
   rename(total_employment = C000)
+
+write_csv(county_wac, here("Social_cost/socioecon_data",
+                           "county_employment.csv"))
   
 ############
 #Getting population estimates for 2023, using ACS data
@@ -130,6 +133,10 @@ pop_r23 <- get_acs(
 sum(pop_r23$estimate)
   #2,492,442 people in riverside county in 2023
 
+#saving this data
+  write_csv(pop_r23, here("Social_cost/socioecon_data",
+                          "riverside_pop_2023.csv"))
+
 #population estimate for San Diego County, 2023
 pop_sd23 <- get_acs(
   geography = "county",
@@ -142,6 +149,10 @@ pop_sd23 <- get_acs(
 
 sum(pop_sd23$estimate)
   #3,269,973 people in san diego county in 2023
+
+#saving this data
+  write_csv(pop_sd23, here("Social_cost/socioecon_data",
+                           "sd_pop_2023.csv"))
 
 #trying for block group level data
 pop_sd_unincorp <- get_acs(
