@@ -1,6 +1,6 @@
 #Author: E MacLean
 #Date Created: Nov 28, 2026
-#Modified: None
+#Modified: Nov 30, 2026
 ################
 #redoing Rachel's travel calcs with the correct block data...
 
@@ -12,7 +12,6 @@ library(sf)
 library(tidyverse)
 library(mapview)
 library(osrm)
-library(crsuggest)
 
 #loading in shapefile data w/ 2020 population for study area blocks
 smr_blocks <- st_read(here("Social_cost/mapping_data", "smr_study_area_blocks.gpkg"))
@@ -24,6 +23,9 @@ pop_centroids <- st_read(here("Social_cost/mapping_data",
 #loading in geometric center points for all blocks in study area
 blk_centroids <- st_read(here("Social_cost/mapping_data",
                               "block_centroids.gpkg"))
+
+#loading in job location data for creating an employment location weighted centroid
+smr_emp <- read_csv(here("Social_cost/socioecon_data", "smr_block_employment.csv"))
 
 ###############
 #pop weighted centroids, Fallbrook (Zone i) & Temecula (Zone j)
@@ -58,16 +60,16 @@ zone_i_centroid <- st_as_sf(
   crs = st_crs(smr_blocks))
 
 #########################################
-#Routing w/ OSRM
+#Routing between pop centroids & zone centroids w/ OSRM
 #########################################
 
 #creating zoned centroid inputs for use in osrm
 pop_centroids_i <- pop_centroids |>
-  filter(zone_i == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone i
+  filter(zone_i == 1, !st_is_empty(geom)) |> #one empty blkgrp in zone i
   st_transform(4326) #gotta switch to coordinates that osrm uses
 
 pop_centroids_j <- pop_centroids |>
-  filter(zone_j == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone j
+  filter(zone_j == 1, !st_is_empty(geom)) |> #one empty blkgrp in zone j
   st_transform(4326) #gotta switch to coordinates that osrm uses
 
 #creating destination points, dest_i = fallbrook center, dest_j = temecula center
@@ -119,16 +121,19 @@ cjib_routes$blockgroup_id <- pop_centroids_j$blockgroup_id
 mapview::mapview(cjib_routes)
   #ahahahaha ONE centroid uses SMR bridge to get to Fallbrook
 
-#####################################################
+
+#################################################
+#Routing between blocks and zone centroids w/ OSRM
+##################################################
 #pop centroids pull few bridge users. what if we routed by block centroid to dest_i & dest_j?
 
 #making new origin points from block centroids
 centroids_i <- blk_centroids |>
-  filter(zone_i == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone i
+  filter(zone_i == 1, !st_is_empty(geom)) |> #one empty blkgrp in zone i
   st_transform(4326) #gotta switch to coordinates that osrm uses
 
 centroids_j <- blk_centroids |>
-  filter(zone_j == 1, !st_is_empty(geometry)) |> #one empty blkgrp in zone j
+  filter(zone_j == 1, !st_is_empty(geom)) |> #one empty blkgrp in zone j
   st_transform(4326) #gotta switch to coordinates that osrm uses
 
 ######
@@ -147,8 +152,8 @@ cijb_results <- centroids_i |>
          route_miles   = cijb$distances[, 1] / 1.609344)  #have to adjust to miles from km
 
 #saving cijb_results for later use, saving as geopackage to minimize data loss
-st_write(cijb_results, here("Social_cost/mapping_data",
-                             "cijb_results.gpkg"))
+#st_write(cijb_results, here("Social_cost/mapping_data",
+                           #  "cijb_results.gpkg"))
 
 #viewing routes used in cijb
 cijb_routes <- lapply(seq_len(nrow(centroids_i)), function(i) {
