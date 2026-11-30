@@ -1,0 +1,25 @@
+GEOID,NAME,variable,estimate,moe
+060730188011,Block Group 1; Census Tract 188.01; San Diego County; California,B01003_001,1905,503
+060730188012,Block Group 2; Census Tract 188.01; San Diego County; California,B01003_001,1583,313
+060730188042,Block Group 2; Census Tract 188.04; San Diego County; California,B01003_001,2505,481
+060730188043,Block Group 3; Census Tract 188.04; San Diego County; California,B01003_001,1661,334
+060730188052,Block Group 2; Census Tract 188.05; San Diego County; California,B01003_001,2202,360
+060730189031,Block Group 1; Census Tract 189.03; San Diego County; California,B01003_001,1378,482
+060730189032,Block Group 2; Census Tract 189.03; San Diego County; California,B01003_001,783,346
+060730189033,Block Group 3; Census Tract 189.03; San Diego County; California,B01003_001,2568,1178
+060730189034,Block Group 4; Census Tract 189.03; San Diego County; California,B01003_001,801,265
+060730189041,Block Group 1; Census Tract 189.04; San Diego County; California,B01003_001,1151,798
+060730189042,Block Group 2; Census Tract 189.04; San Diego County; California,B01003_001,1376,674
+060730189043,Block Group 3; Census Tract 189.04; San Diego County; California,B01003_001,1409,527
+060730189044,Block Group 4; Census Tract 189.04; San Diego County; California,B01003_001,2924,682
+060730189051,Block Group 1; Census Tract 189.05; San Diego County; California,B01003_001,1768,586
+060730189052,Block Group 2; Census Tract 189.05; San Diego County; California,B01003_001,1481,924
+060730189053,Block Group 3; Census Tract 189.05; San Diego County; California,B01003_001,1317,445
+060730189054,Block Group 4; Census Tract 189.05; San Diego County; California,B01003_001,1616,691
+060730189061,Block Group 1; Census Tract 189.06; San Diego County; California,B01003_001,3240,810
+060730189062,Block Group 2; Census Tract 189.06; San Diego County; California,B01003_001,453,220
+060730189063,Block Group 3; Census Tract 189.06; San Diego County; California,B01003_001,2482,419
+060730190011,Block Group 1; Census Tract 190.01; San Diego County; California,B01003_001,1139,479
+060730190012,Block Group 2; Census Tract 190.01; San Diego County; California,B01003_001,1915,510
+060730190013,Block Group 3; Census Tract 190.01; San Diego County; California,B01003_001,2005,595
+060730190014,Block Group 4; Census Tract 190.01; San Diego County; California,B01003_001,1448,846
