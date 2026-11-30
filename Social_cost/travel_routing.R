@@ -152,8 +152,8 @@ cijb_results <- centroids_i |>
          route_miles   = cijb$distances[, 1] / 1.609344)  #have to adjust to miles from km
 
 #saving cijb_results for later use, saving as geopackage to minimize data loss
-#st_write(cijb_results, here("Social_cost/mapping_data",
-                           #  "cijb_results.gpkg"))
+write_csv(cijb_results, here("Social_cost/mapping_data",
+                             "cijb_results.csv"))
 
 #viewing routes used in cijb
 cijb_routes <- lapply(seq_len(nrow(centroids_i)), function(i) {
