@@ -227,5 +227,7 @@ sd_gdp <- county_gdps$gdp_dollars[county_gdps$GeoName == "San Diego"]
 print(sd_gdp)
   #315,273,188,000 gdp of san diego county in 2023
 
-
+#saving this data
+  write_csv(county_gdps, here("Social_cost/socioecon_data",
+                              "county_gdps_2023.csv"))
 
