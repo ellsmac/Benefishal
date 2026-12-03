@@ -77,3 +77,16 @@ df <- mutate(df,cardiac_admits_2025 = ED_visits_2025*cardiac_freq,
   select(geoid,block,blck_gr,tract,popultn,cardiac_admits_2024,cardiac_admits_2025)
 
 write_csv(df, "Emergency_Response/mortality_incident_calculation/estimated_cardiac_admits.csv")
+
+df <- blocks_zipcodes %>%
+  mutate(ZIPCODE = as.character(ZIPCODE)) %>%
+  left_join(zip_pop, by = "ZIPCODE")%>%
+  left_join(edvisits, by = "ZIPCODE")%>% 
+  mutate(ED_visits_2024=ZIP_ED_visits_2024*popultn/zipcode_population,
+         ED_visits_2025=ZIP_ED_visits_2025*popultn/zipcode_population)
+
+#1/2 for average and national average of 1/5 ed visits are by ambulence
+df <- mutate(df, annual_ems_response = (ED_visits_2025+ED_visits_2024)/10) %>% 
+  select(geoid,block,blck_gr,tract,popultn,annual_ems_response)
+
+write_csv(df, "Emergency_Response/mortality_incident_calculation/total_ems_response.csv")

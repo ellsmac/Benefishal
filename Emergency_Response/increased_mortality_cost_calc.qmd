@@ -6,7 +6,7 @@ editor: visual
 theme: minty
 ---
 
-\::: {.callout-important title = "To Do"}
+::: {.callout-important title = "To Do"}
 
 - add all possible origin points
 
@@ -14,7 +14,7 @@ theme: minty
 
 - Rewrite code to calculate relative risk ratio (RR delay time/RR regular time)
 
-\:::
+:::
 
 ## Load Packages
 
@@ -165,7 +165,7 @@ print(sum(df_deaths$EstimatedAnnualCardiacDeaths)/sum(df_cardiac$popultn))
 
 mort_calc <- min_comp_rr %>% 
   left_join(df_deaths,by = c("block_geoid_2020" = "geoid")) %>% 
-  mutate(add_mort = rr_ratio*EstimatedAnnualCardiacDeaths) %>% 
+  mutate(add_mort = (rr_ratio-1)*EstimatedAnnualCardiacDeaths) %>% 
   select(block_geoid_2020,add_mort)
 ```
 
@@ -225,7 +225,7 @@ for (s_factor_preadmit in seq(from = 0.8, to = 1.2, by = 0.05)){
   
   mort_calc <- min_comp_rr %>% 
     left_join(df_deaths,by = c("block_geoid_2020" = "geoid")) %>% 
-    mutate(add_mort = rr_ratio*EstimatedAnnualCardiacDeaths) %>% 
+    mutate(add_mort = (rr_ratio-1)*EstimatedAnnualCardiacDeaths) %>% 
     select(block_geoid_2020,add_mort)
   
   total_add_mort <- sum(mort_calc$add_mort)
