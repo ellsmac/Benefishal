@@ -178,7 +178,7 @@ ben_estimate <- function(miles_studied, visitors_per_year) {
   b["(Intercept)"] + b["miles_studied"] * miles_studied}
 
 # SMRP-Specific Parameters
-smrp_vis = 100000
+smrp_vis = 50000
 smrp_mi = 2.21
 
 # Calculate the estimated Benefit ($) in 

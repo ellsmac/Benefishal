@@ -34,6 +34,7 @@ library(FinancialMath)
 minute_comparison_original <- read_csv(here("Emergency_Response", "block_data_pop.csv"))
 
 colnames(minute_comparison_original)
+length(unique(minute_comparison_original$block_geoid_2020))
 ```
 
 ## Prep Data
@@ -68,14 +69,14 @@ Bridge-Open Times Plot
 ```{r}
 base_time_plot <- ggplot(data = min_comp, aes(x = baseline_value)) +
   geom_histogram(binwidth = 1, color = "gray", fill="darkgray") +
-  geom_vline(xintercept = mean(min_comp$baseline_value), color = "chartreuse4", linewidth = 0.8) +
+  geom_vline(xintercept = mean(min_comp$baseline_value), color = "mediumblue", linewidth = 0.8) +
   geom_vline(xintercept = 15.4, color = "red3", linetype = "dashed")+
   geom_vline(xintercept = 27.1, color = "red3", linetype = "dashed")+
   theme_minimal() +
   scale_x_continuous(limits = c(5, 30)) +
   labs(
-    x = " (a) Bridge-Open On-Scene Time (minutes)",
-    y = "Blocks"
+    x = " (a) Response Time (minutes) - Bridge Open ",
+    y = "Blocks (count)"
   )
 # Waalwijk et al IQR for on-scene response time: 15.4–27.1 
 base_time_plot
@@ -87,14 +88,14 @@ Bridge-Closed Times Plot
 ```{r}
 alt_time_plot <- ggplot(data = min_comp, aes(x = alternative_value)) +
   geom_histogram(binwidth = 1, color = "gray", fill="darkgray") +
-  geom_vline(xintercept = mean(min_comp$alternative_value), color = "blue", linewidth = 0.8) +
+  geom_vline(xintercept = mean(min_comp$alternative_value), color = "mediumblue", linewidth = 0.8) +
   geom_vline(xintercept = 15.4, color = "red3", linetype = "dashed")+
   geom_vline(xintercept = 27.1, color = "red3", linetype = "dashed")+
   theme_minimal() +
   scale_x_continuous(limits = c(5, 30)) +
   labs(
-    x = "(b) Bridge-Closed On-Scene Time (minutes)",
-    y = "Blocks"
+    x = "(b) Response Time (minutes) - Bridge Closed",
+    y = "Blocks (count)"
   )
 # Waalwijk et al IQR for on-scene response time: 15.4–27.1 
 alt_time_plot
@@ -106,11 +107,11 @@ All Times Comparison
 ```{r}
 final_time_plot <- (base_time_plot / alt_time_plot)
 final_time_plot
+
+ggsave(here("Emergency_Response", "times_comp.png"), final_time_plot, width = 5.5, height = 4, units = "in", dpi = 300)
 ```
 
-```{r}
-ggsave(here("Emergency_Response", "times_comp.png"), final_time_plot, width = 5, height = 4, units = "in", dpi = 300)
-```
+
 
 ## Parameter: Relative Risk Values
 
