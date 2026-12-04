@@ -61,7 +61,9 @@ min_comp <- minute_comparison_original |>
 
 range(min_comp$delta_round, na.rm = T)
 unique(min_comp$delta_round, na.rm = T)
-         
+mean(min_comp$baseline_value)
+quantile(min_comp$baseline_value, probs = c(0.25, 0.5, 0.75))
+mean(min_comp$alternative_value)
 ```
 
 Bridge-Open Times Plot
@@ -69,9 +71,10 @@ Bridge-Open Times Plot
 ```{r}
 base_time_plot <- ggplot(data = min_comp, aes(x = baseline_value)) +
   geom_histogram(binwidth = 1, color = "gray", fill="darkgray") +
-  geom_vline(xintercept = mean(min_comp$baseline_value), color = "mediumblue", linewidth = 0.8) +
-  geom_vline(xintercept = 15.4, color = "red3", linetype = "dashed")+
-  geom_vline(xintercept = 27.1, color = "red3", linetype = "dashed")+
+  geom_vline(xintercept = median(min_comp$baseline_value), color = "mediumblue", linewidth = 0.8) +
+  geom_vline(xintercept = 15.4, color = "red3", linetype = "dashed") +
+  geom_vline(xintercept = 27.1, color = "red3", linetype = "dashed") +
+  geom_vline(xintercept = 20.8, color = "red3") +
   theme_minimal() +
   scale_x_continuous(limits = c(5, 30)) +
   labs(
@@ -88,15 +91,18 @@ Bridge-Closed Times Plot
 ```{r}
 alt_time_plot <- ggplot(data = min_comp, aes(x = alternative_value)) +
   geom_histogram(binwidth = 1, color = "gray", fill="darkgray") +
-  geom_vline(xintercept = mean(min_comp$alternative_value), color = "mediumblue", linewidth = 0.8) +
+  geom_vline(xintercept = median(min_comp$alternative_value), color = "mediumblue", linewidth = 0.8) +
   geom_vline(xintercept = 15.4, color = "red3", linetype = "dashed")+
   geom_vline(xintercept = 27.1, color = "red3", linetype = "dashed")+
+  geom_vline(xintercept = 20.8, color = "red3") +
   theme_minimal() +
   scale_x_continuous(limits = c(5, 30)) +
   labs(
     x = "(b) Response Time (minutes) - Bridge Closed",
     y = "Blocks (count)"
-  )
+  ) 
+
+
 # Waalwijk et al IQR for on-scene response time: 15.4–27.1 
 alt_time_plot
 
@@ -110,6 +116,8 @@ final_time_plot
 
 ggsave(here("Emergency_Response", "times_comp.png"), final_time_plot, width = 5.5, height = 4, units = "in", dpi = 300)
 ```
+
+
 
 
 
