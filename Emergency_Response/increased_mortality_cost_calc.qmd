@@ -61,9 +61,11 @@ min_comp <- minute_comparison_original |>
 
 range(min_comp$delta_round, na.rm = T)
 unique(min_comp$delta_round, na.rm = T)
-mean(min_comp$baseline_value)
+median(min_comp$baseline_value)
 quantile(min_comp$baseline_value, probs = c(0.25, 0.5, 0.75))
-mean(min_comp$alternative_value)
+median(min_comp$alternative_value)
+quantile(min_comp$alternative_value, probs = c(0.25, 0.5, 0.75))
+mean(min_comp$delta)
 ```
 
 Bridge-Open Times Plot
