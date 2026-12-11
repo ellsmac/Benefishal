@@ -26,6 +26,7 @@ library(here)
 library(janitor)
 library(inflateR)
 library(jtools)
+library(patchwork)
 
 options(scipen = 999)
 ```
@@ -71,17 +72,17 @@ trail_benefit_tidy <- trail_benefit_data |>
   )
 ```
 
-## Convert nominal dollar values to 2024 USD.
+## Convert nominal dollar values to 2025 USD.
 
 ```{r}
 trail_benefit_tidy <- trail_benefit_tidy |>
   rowwise() |>
   mutate(
-   ben_per_visitor_2024 = adjust_inflation(
+   ben_per_visitor_2025 = adjust_inflation(
     amount    = ben_per_visitor,
      from_year = dollar_year,
    currency  = "USD",
-     to_year   = 2024
+     to_year   = 2025
    )
   ) |>
   ungroup()
@@ -90,22 +91,22 @@ trail_benefit_tidy <- trail_benefit_tidy |>
 ## Summary Statistics: Benefit per Visitor (assume 1 Visitor = 1 Trip)
 
 ```{r}
-mean_ben <- mean(trail_benefit_tidy$ben_per_visitor_2024)
-median_ben <- median(trail_benefit_tidy$ben_per_visitor_2024)
-range(trail_benefit_tidy$ben_per_visitor_2024)
-sd <- sd(trail_benefit_tidy$ben_per_visitor_2024)
+mean_ben <- mean(trail_benefit_tidy$ben_per_visitor_2025)
+median_ben <- median(trail_benefit_tidy$ben_per_visitor_2025)
+range(trail_benefit_tidy$ben_per_visitor_2025)
+sd <- sd(trail_benefit_tidy$ben_per_visitor_2025)
 
 #mean is approx equal to the SD... 
 
-ggplot(data = trail_benefit_tidy, aes(x = ben_per_visitor_2024)) +
-   geom_bar() +
-  scale_x_binned()+
+ggplot(data = trail_benefit_tidy, aes(x = ben_per_visitor_2025)) +
+   geom_histogram(binwidth = 5) +
+  theme_bw() +
   geom_vline(xintercept = mean_ben, color = "red") +
   geom_vline(xintercept = median_ben, color = "green") +
   geom_vline(xintercept = mean_ben + sd, color = "purple") +
   geom_vline(xintercept = mean_ben - sd, color = "purple") +
   labs(
-    x = "Benefit per Visitor Trip (2024 USD)",
+    x = "Benefit per Visitor Trip (2025 USD)",
     y = "Count"
   )
 ```
@@ -113,49 +114,71 @@ ggplot(data = trail_benefit_tidy, aes(x = ben_per_visitor_2024)) +
 ## Explore Data
 
 ```{r}
-ben_plot_vis <- ggplot(data = trail_benefit_tidy%>% filter(low_high=='av'), aes (x = visitors_per_year, y = ben_per_visitor_2024)) +
+ben_plot_vis <- ggplot(data = trail_benefit_tidy,#%>% filter(low_high=='av'), 
+                       aes (x = visitors_per_year, 
+                            y = ben_per_visitor_2025,
+                            color = trail_site_name)) +
   theme_minimal() +
-  geom_smooth(method = "loess", color = "lightgreen", se = F) +
-  geom_smooth(method = "lm", color = "dodgerblue", se = F) +
-  geom_point(aes(size = miles_studied), alpha = 0.3) +
+  #geom_smooth(method = "loess", color = "lightgray", se = F) +
+  #geom_smooth(method = "lm", color = "darkgray", se = F) +
+  geom_point(aes(size = miles_studied), alpha = 0.5) +
   #geom_text(aes(label = lead_author), vjust = -1.2, size = 3) +
   labs(
-    title = "Trail Benefits (2024$) across Literature",
+    title = "(A)",
     x = "Visitors per site per Year",
-    y = "Benefit Per Visitor (2024$)",
-    size = "Miles Studied"
+    y = "Benefit Per Visitor (2025 USD)",
+    size = "(A) Trail Length (mi)",
+    color = " "
   )
 ben_plot_vis
 ```
 
 ```{r}
-ben_plot_mile <- ggplot(data = trail_benefit_tidy %>% filter(low_high=='av'), aes (x = miles_studied,y = ben_per_visitor_2024)) +
+ben_plot_mile <- ggplot(data = trail_benefit_tidy, #%>% filter(low_high=='av'), 
+                        aes (x = miles_studied,
+                             y = ben_per_visitor_2025,
+                             color = trail_site_name)) +
   theme_minimal() +
-  geom_smooth(method = "loess", color = "darkgreen", se = F) +
-  geom_smooth(method = "lm", color = "blue", se = F) +
-  geom_point(aes(size = visitors_per_year), alpha = 0.3) +
-  geom_text(aes(label = lead_author), vjust = -0.5, size = 3) +
+  #geom_smooth(method = "loess", color = "darkgreen", se = F) +
+  #geom_smooth(method = "lm", color = "blue", se = F) +
+  geom_point(aes(size = visitors_per_year), alpha = 0.5) +
+  #geom_text(aes(label = lead_author), vjust = -0.5, size = 3) +
   labs(
-    title = "Trail Benefits (2024$) across Literature",
+    title = "(B)",
     x = "Total Miles Studied",
-    y = "Benefit Per Visitor (2024$)",
-    size = "Visitors per Year"
+    y = " ",
+    size = " (B) Visitors per Year",
+    color = " "
   )
 ben_plot_mile
 ```
 
-## Regression: Per-Mile Trail Benefit
+```{r}
+meta_fig <- (ben_plot_vis + ben_plot_mile) +
+  plot_annotation(title = "Trail Recreation Benefit across Literature") +
+  plot_layout(guides = 'collect')
+
+meta_fig
+```
 
 ```{r}
-df_model <- trail_benefit_tidy %>% 
-            filter(low_high=="low") %>% 
-            filter(ben_per_visitor_2024<100)
+ggsave(here("trail_rec", "meta_figure.png"), meta_fig,
+       width = 10, height = 5, units = "in" , dpi=300)
+```
+
+
+# Regression: Per-Mile Trail Benefit
+
+```{r}
+df_model <- trail_benefit_tidy #%>% 
+            #filter(low_high=="low") %>% 
+            #filter(ben_per_visitor_2025<100)
 
 #Regression with visitors per year
-#trail_ben_reg <- lm(ben_per_visitor_2024 ~ miles_studied +visitors_per_year,
+#trail_ben_reg <- lm(ben_per_visitor_2025 ~ miles_studied +visitors_per_year,
 #                 data = df_model, weights=weight)
 #Regression without visitors
-trail_ben_reg <- lm(ben_per_visitor_2024 ~ miles_studied,
+trail_ben_reg <- lm(ben_per_visitor_2025 ~ miles_studied,
                     data = df_model, weights=weight)
 
 b <- coef(trail_ben_reg)
@@ -167,23 +190,19 @@ summary(trail_ben_reg, digits = 4)
 
 ```{r}
 
-# `ben_estimate` is the benefit per visitor for each trip
-
-#ben_estimate <- function(miles_studied, visitors_per_year) {
-#  b["(Intercept)"] + b["miles_studied"] * miles_studied + b["visitors_per_year"] * visitors_per_year
-#}
-
-
 ben_estimate <- function(miles_studied, visitors_per_year) {
   b["(Intercept)"] + b["miles_studied"] * miles_studied}
 
 # SMRP-Specific Parameters
-smrp_vis = 50000
+smrp_vis_high = 50000
+smrp_vis_low = 1000
 smrp_mi = 2.21
 
 # Calculate the estimated Benefit ($) in 
-final_estimate_smrp <- (ben_estimate(miles_studied = smrp_mi, visitors_per_year = smrp_vis)) * smrp_vis
+final_estimate_low <- (ben_estimate(miles_studied = smrp_mi, visitors_per_year = smrp_vis_low)) * smrp_vis_low
 
-cat("The estimated benefit of the additional", smrp_mi, "miles of trail by the Santa Margarita River Bridge Project are $", final_estimate_smrp, "per year.")
+final_estimate_high <- (ben_estimate(miles_studied = smrp_mi, visitors_per_year = smrp_vis_high)) * smrp_vis_high
+
+cat("The estimated benefit of the additional", smrp_mi, "miles of trail by the Santa Margarita River Bridge Project are between $",final_estimate_low,"and", final_estimate_high, "per year.")
 
 ```
