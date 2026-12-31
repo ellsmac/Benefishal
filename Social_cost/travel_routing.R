@@ -1,6 +1,6 @@
 #Author: E MacLean
 #Date Created: Nov 28, 2026
-#Modified: Dec 29, 2026
+#Modified: Dec 30, 2026
 ################
 #redoing Rachel's travel calcs with the correct block data...
 
@@ -183,6 +183,7 @@ centroids_i <- blk_centroids |>
 
 centroids_j <- blk_centroids |>
   filter(zone_j == 1) |>
+  filter(popultn != 0) |> #dropping blocks w/ no people living in them!
   st_transform(4326) #gotta switch to coordinates that osrm uses
 
 ######
@@ -286,6 +287,7 @@ near <- st_is_within_distance(cjib_routes, bridge, dist = 5)
 cjib_bridge_routes <- cjib_routes[lengths(near) > 0, ]
   #16 go over bridge?!
   #dec 29 update: using the new employment center 15, go over the bridge not 16
+  #dec 30 update: after cutting blocks with no pop I get 10 routes that use the bridge
 
 #mapping routes w/ bridge point & centroid_j's
 mapview(cjib_routes, map.types = "OpenStreetMap") +
@@ -298,6 +300,8 @@ mapview(cjib_routes, map.types = "OpenStreetMap") +
   #yep, they go through bridge point!
   #dec 29 update, now I can see that there are routes that go all the way out to I-5 to get to employment center. is that really a route that anyone is taking?
   #or do I need to review the block origins for this routing?
+  #to solve this problem, can I just drop any block origins with population zero?
+  #dec 30 update, cutting blocks with no population got rid of this using I-5 problem!
 
 
 
